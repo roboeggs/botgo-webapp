@@ -1,7 +1,7 @@
 import { favorites, GIST_URL } from './settings.js';
 import { initI18n, translations } from './i18n.js';
 import { maxBreakout4h, maxTouches } from './levels.js';
-import { destroyAllCharts, destroyMiniChart, initMiniChart, loadMiniCandles, updateMiniChartTheme } from './mini-chart.js';
+import { destroyAllCharts, destroyMiniChart, initMiniChart, loadMiniCandles, updateMiniChartLabels, updateMiniChartTheme } from './mini-chart.js';
 import { backToChat, initTheme, openChart } from './telegram.js';
 import { renderTickerCard } from './ticker-card.js';
 
@@ -205,6 +205,9 @@ touchInput.addEventListener('input', () => {
   render();
 });
 
-initI18n(translateTickerList);
+initI18n(() => {
+  translateTickerList();
+  updateMiniChartLabels();
+});
 initTheme(updateMiniChartTheme);
 loadTickers();

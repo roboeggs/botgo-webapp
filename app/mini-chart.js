@@ -1,5 +1,5 @@
 import { translations } from './i18n.js';
-import { isLevelSupport } from './levels.js';
+import { formatPrice, isLevelSupport } from './levels.js';
 
 const chartStates = new Map();
 
@@ -43,27 +43,59 @@ export function destroyAllCharts() {
   }
 }
 
+function readPrice(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return undefined;
+  const price = Number(value);
+  return Number.isFinite(price) ? price : undefined;
+}
+
+function pricePrecision(prices) {
+  return prices.reduce((precision, price) => {
+    const [coefficient, exponent = '0'] = String(price).split('e');
+    const decimals = coefficient.split('.')[1]?.length ?? 0;
+    return Math.min(12, Math.max(precision, decimals - Number(exponent)));
+  }, 2);
+}
+
+function priceFormat(precision) {
+  return {
+    type: 'custom',
+    minMove: Number('1e-' + precision),
+    formatter: formatPrice,
+  };
+}
+
+export function updateMiniChartLabels() {
+  for (const { levelLines } of chartStates.values()) {
+    for (const { line, labelKey } of levelLines) {
+      line.applyOptions({ title: translations[labelKey] });
+    }
+  }
+}
+
 function drawMiniLevels(series, ticker, theme) {
-  if (!ticker.levels) return;
+  const levelLines = [];
   const zoneColor = 'rgba(240, 165, 0, 0.7)';
 
-  ticker.levels.forEach(level => {
+  (ticker.levels || []).forEach(level => {
     const isSupport = isLevelSupport(level, ticker.current_price);
     const mainColor = isSupport ? theme.green : theme.red;
-    const label = isSupport ? translations.support : translations.resistance;  // «Support» / «Resistance»
+    const labelKey = isSupport ? 'support' : 'resistance';
 
-    if (level.center != null) {
-      series.createPriceLine({
-        price: level.center,
+    const center = readPrice(level.center) ?? readPrice(level.price);
+    if (center !== undefined) {
+      const line = series.createPriceLine({
+        price: center,
         color: mainColor,
         lineWidth: 2,
         lineStyle: LightweightCharts.LineStyle.Solid,
         axisLabelVisible: true,
-        title: label,
+        title: translations[labelKey],
       });
+      levelLines.push({ line, labelKey });
     }
-    [level.zone_low, level.zone_high].forEach(zp => {
-      if (zp == null) return;
+    [level.zone_low, level.zone_high].map(readPrice).forEach(zp => {
+      if (zp === undefined) return;
       series.createPriceLine({
         price: zp,
         color: zoneColor,
@@ -74,6 +106,7 @@ function drawMiniLevels(series, ticker, theme) {
       });
     });
   });
+  return levelLines;
 }
 
 export function initMiniChart(ticker, timeframe = '1h') {
@@ -115,7 +148,14 @@ export function initMiniChart(ticker, timeframe = '1h') {
     handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
   });
 
+  const levelPrices = (ticker.levels || []).flatMap(level => [
+    readPrice(level.center) ?? readPrice(level.price),
+    readPrice(level.zone_low),
+    readPrice(level.zone_high),
+  ]).filter(price => price !== undefined);
+  const precision = pricePrecision(levelPrices.map(price => Number(formatPrice(price))));
   const series = chart.addSeries(LightweightCharts.CandlestickSeries, {
+    priceFormat: priceFormat(precision),
     upColor: theme.green,
     downColor: theme.red,
     borderVisible: false,
@@ -123,9 +163,9 @@ export function initMiniChart(ticker, timeframe = '1h') {
     wickDownColor: theme.red,
   });
 
-  drawMiniLevels(series, ticker, theme);
+  const levelLines = drawMiniLevels(series, ticker, theme);
 
-  chartStates.set(symbol, { chart, series, ws: null, timeframe, loadToken: 0 });
+  chartStates.set(symbol, { chart, series, ws: null, timeframe, loadToken: 0, precision, levelLines });
 
   loadMiniCandles(symbol, timeframe);
 }
@@ -166,6 +206,12 @@ export async function loadMiniCandles(symbol, interval) {
       close: parseFloat(k[4]),
     }));
 
+    const candlePrices = candles.flatMap(({ open, high, low, close }) => [open, high, low, close]);
+    const precision = pricePrecision(candlePrices);
+    if (precision > st.precision) {
+      st.series.applyOptions({ priceFormat: priceFormat(precision) });
+      st.precision = precision;
+    }
     st.series.setData(candles);
     st.chart.timeScale().fitContent();
 
