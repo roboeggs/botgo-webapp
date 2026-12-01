@@ -23,6 +23,7 @@ const I18N = {
     col_touches: 'Касаний',
     col_prob: 'Пробой',
     col_levels: 'Уровни',
+    level_count: { one: 'уровень', few: 'уровня', other: 'уровней' },
     fav_label: '❤️ Избранное',
     levels_title: 'Уровни',
     levels_scroll_hint: '← прокрути →',
@@ -63,6 +64,7 @@ const I18N = {
     col_touches: 'Touches',
     col_prob: 'Breakout',
     col_levels: 'Levels',
+    level_count: { one: 'level', other: 'levels' },
     fav_label: '❤️ Favorite',
     levels_title: 'Levels',
     levels_scroll_hint: '← scroll →',
@@ -82,10 +84,37 @@ const I18N = {
     just_created: 'just created',
   }
 };
-export const translations = I18N[LANG] || I18N.ru;
+let language = LANG === 'en' ? 'en' : 'ru';
+export let translations = I18N[language];
+let levelPluralRules = new Intl.PluralRules(language);
 
-export function applyI18n() {
-  document.documentElement.lang = LANG;
+export function formatLevelCount(count) {
+  const forms = translations.level_count;
+  return count + ' ' + (forms[levelPluralRules.select(count)] ?? forms.other);
+}
+
+export function initI18n(onChange) {
+  const selector = document.getElementById('languageSelect');
+  selector.addEventListener('change', () => {
+    language = selector.value;
+    translations = I18N[language];
+    levelPluralRules = new Intl.PluralRules(language);
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', language);
+    window.history.replaceState(window.history.state, '', url);
+    applyI18n(selector);
+    onChange();
+  });
+  applyI18n(selector);
+}
+
+function applyI18n(selector) {
+  document.documentElement.lang = language;
+  selector.value = language;
+  selector.setAttribute('aria-label', language === 'en' ? 'Language' : 'Язык');
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.setAttribute('aria-label', translations.dark_theme);
+  themeToggle.title = translations.dark_theme;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const k = el.dataset.i18n;
     if (translations[k]) el.textContent = translations[k];

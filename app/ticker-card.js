@@ -1,5 +1,5 @@
 import { favorites } from './settings.js';
-import { translations } from './i18n.js';
+import { formatLevelCount, translations } from './i18n.js';
 import {
   calculateLevelAge, formatPrice, formatShortDate, isLevelSupport,
   maxBreakout4h, maxTouches, mlBadgeClass,
@@ -66,7 +66,7 @@ export function renderTickerCard(ticker) {
         <div class="ticker-card__levels-info">
           <div class="ticker-card__levels-count">
             <span class="ticker-card__indicator ${hasLevels ? 'ticker-card__indicator--green' : 'ticker-card__indicator--gray'}"></span>
-            <span class="ticker-card__value">${hasLevels ? levels.length + ' ' + translations.levels_count : translations.no_levels}</span>
+            <span class="ticker-card__value">${formatLevelCount(levels.length)}</span>
           </div>
           <span class="ticker-card__chevron">▼</span>
         </div>
@@ -86,7 +86,7 @@ export function renderTickerCard(ticker) {
             </div>
             <div class="mini-chart__plot" data-chart-for="${ticker.symbol}">
               <div class="mini-chart__canvas"></div>
-              <div class="mini-chart__status">${translations.chart_loading}</div>
+              <div class="mini-chart__status" data-i18n="chart_loading">${translations.chart_loading}</div>
             </div>
           </div>
 
@@ -103,10 +103,10 @@ export function renderTickerCard(ticker) {
 
           <!-- 3. КНОПКИ -->
           <div class="ticker-card__actions">
-            <button class="ticker-card__action ticker-card__action--open-chart" data-ticker="${ticker.symbol}">
+            <button class="ticker-card__action ticker-card__action--open-chart" data-i18n="open_chart" data-ticker="${ticker.symbol}">
               ${translations.open_chart}
             </button>
-            <button class="ticker-card__action ticker-card__action--back-chat" data-ticker="${ticker.symbol}">
+            <button class="ticker-card__action ticker-card__action--back-chat" data-i18n="back_chat" data-ticker="${ticker.symbol}">
               ${translations.back_chat}
             </button>
           </div>

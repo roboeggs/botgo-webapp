@@ -143,6 +143,7 @@ export async function loadMiniCandles(symbol, interval) {
   const statusEl = wrapper?.querySelector('.mini-chart__status');
 
   if (statusEl) {
+    statusEl.dataset.i18n = 'chart_loading';
     statusEl.textContent = translations.chart_loading;
     statusEl.className = 'mini-chart__status';
   }
@@ -169,6 +170,7 @@ export async function loadMiniCandles(symbol, interval) {
     st.chart.timeScale().fitContent();
 
     if (statusEl) {
+      delete statusEl.dataset.i18n;
       statusEl.textContent = `Live · ${interval}`;
       statusEl.className = 'mini-chart__status mini-chart__status--connected';
       setTimeout(() => {
@@ -182,6 +184,7 @@ export async function loadMiniCandles(symbol, interval) {
     const cur = chartStates.get(symbol);
     if (!cur || cur !== st || cur.loadToken !== myToken) return;
     if (statusEl) {
+      statusEl.dataset.i18n = 'chart_error';
       statusEl.textContent = translations.chart_error;
       statusEl.className = 'mini-chart__status mini-chart__status--error';
     }

@@ -1,11 +1,12 @@
 import { favorites, GIST_URL } from './settings.js';
-import { applyI18n, translations } from './i18n.js';
+import { initI18n, translations } from './i18n.js';
 import { maxBreakout4h, maxTouches } from './levels.js';
 import { destroyAllCharts, destroyMiniChart, initMiniChart, loadMiniCandles, updateMiniChartTheme } from './mini-chart.js';
 import { backToChat, initTheme, openChart } from './telegram.js';
 import { renderTickerCard } from './ticker-card.js';
 
 let allTickers = [];
+let tickerLoadState = 'loading';
 const state = {
   search: '',
   sort: 'fresh',
@@ -22,15 +23,51 @@ async function loadTickers() {
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const data = await resp.json();
     allTickers = data.tickers || [];
-    document.getElementById('totalBadge').textContent = allTickers.length + ' ' + translations.total;
+    tickerLoadState = 'loaded';
+    updateTotalBadge();
   } catch (e) {
+    tickerLoadState = 'error';
     list.innerHTML = `<div class="ticker-page__error"><b>${translations.load_error}</b></div>`;
     return;
   }
   render();
 }
 
+function updateTotalBadge() {
+  document.getElementById('totalBadge').textContent = allTickers.length + ' ' + translations.total;
+}
+
+function translateTickerList() {
+  const list = document.getElementById('tickerList');
+  if (tickerLoadState === 'loading') return;
+  if (tickerLoadState === 'error') {
+    list.querySelector('.ticker-page__error b').textContent = translations.load_error;
+    return;
+  }
+
+  updateTotalBadge();
+  const cards = list.querySelectorAll('.ticker-card');
+  if (!cards.length) {
+    render();
+    return;
+  }
+
+  const tickers = new Map(allTickers.map(ticker => [ticker.symbol, ticker]));
+  const template = document.createElement('template');
+  for (const card of cards) {
+    template.innerHTML = renderTickerCard(tickers.get(card.dataset.ticker));
+    for (const selector of ['.ticker-card__summary', '.level-list__title', '.level-list__items']) {
+      const section = card.querySelector(selector);
+      if (!section) continue;
+      const scrollLeft = section.scrollLeft;
+      section.innerHTML = template.content.querySelector(selector).innerHTML;
+      section.scrollLeft = scrollLeft;
+    }
+  }
+}
+
 function render() {
+  if (tickerLoadState !== 'loaded') return;
   destroyAllCharts();
 
   const list = document.getElementById('tickerList');
@@ -168,6 +205,6 @@ touchInput.addEventListener('input', () => {
   render();
 });
 
-applyI18n();
+initI18n(translateTickerList);
 initTheme(updateMiniChartTheme);
 loadTickers();

@@ -1,5 +1,4 @@
 import { THEME } from './settings.js';
-import { translations } from './i18n.js';
 
 const telegramColors = {
   bg_color: '--bg',
@@ -38,8 +37,6 @@ export function initTheme(onChange) {
     onChange();
   }
 
-  toggle.setAttribute('aria-label', translations.dark_theme);
-  toggle.title = translations.dark_theme;
   toggle.addEventListener('click', () => {
     preference = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { window.localStorage.setItem(storageKey, preference); } catch {}
